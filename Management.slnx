@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/Management.Module/Management.Module.csproj" />
+  </Folder>
+  <!-- The shared server kernel lives in the Taskboard repo next to this one. -->
+  <Folder Name="/platform/">
+    <Project Path="../Taskboard/platform/Platform.Core/Platform.Core.csproj" />
+  </Folder>
+</Solution>

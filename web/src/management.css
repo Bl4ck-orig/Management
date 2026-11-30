@@ -1,0 +1,429 @@
+/* ─── Management ─────────────────────────────────────────────────────────────
+   Same tokens as Taskboard and Kalender (app.css, calendar.css for inputs and hints). */
+
+.mgmt {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.mgmt-topbar {
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.mgmt-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Areas on the left (later: teams, rights, …). */
+.mgmt-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: none;
+  width: var(--sidebar-w);
+  padding: 1.25rem 0.75rem;
+  border-right: 1px solid var(--line);
+}
+
+.mgmt-nav-title {
+  padding: 0 0.625rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mgmt-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.625rem;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--muted);
+  border-radius: var(--radius);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.mgmt-nav-item:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.mgmt-nav-item.is-active {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--selected);
+}
+
+.mgmt-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem var(--gutter) 3rem;
+  background: var(--canvas);
+}
+
+.mgmt-section {
+  max-width: 72rem;
+}
+
+.mgmt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.mgmt-head h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.mgmt-count {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mgmt-muted,
+.mgmt-cell-muted {
+  color: var(--muted);
+}
+
+.mgmt-note {
+  max-width: 46rem;
+  margin: -0.25rem 0 1rem;
+  font-size: 0.8125rem;
+}
+
+.mgmt-error {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.875rem;
+  border-left: 3px solid #c0392b;
+  background: var(--surface);
+}
+
+.mgmt-empty {
+  display: grid;
+  place-content: center;
+  gap: 0.75rem;
+  flex: 1;
+  padding: 3rem var(--gutter);
+  text-align: center;
+}
+
+.mgmt-empty h1 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.mgmt-empty a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ─── Tables (rows become cards on the phone) ─── */
+
+.mgmt-table {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.mgmt-row {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.mgmt-row:first-child {
+  border-top: 0;
+}
+
+button.mgmt-row {
+  transition: background-color 120ms ease;
+}
+
+button.mgmt-row:hover {
+  background: var(--hover);
+}
+
+.mgmt-row-head {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mgmt-users .mgmt-row {
+  grid-template-columns: minmax(10rem, 1.4fr) minmax(10rem, 1.4fr) 7rem 8rem 10rem;
+}
+
+.mgmt-attempts .mgmt-row {
+  grid-template-columns: 9.5rem 12rem minmax(10rem, 1.5fr) minmax(10rem, 1.4fr) minmax(7rem, 1fr);
+}
+
+/* Where an attempt came from: the place, and the IP address below it. */
+.mgmt-where {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.mgmt-where > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mgmt-where .mgmt-mono {
+  font-size: 0.75rem;
+}
+
+.mgmt-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mgmt-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+.mgmt-you {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.35rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: var(--radius);
+}
+
+.mgmt-email {
+  overflow-wrap: anywhere;
+}
+
+.mgmt-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+}
+
+.badge.is-ok {
+  color: var(--text);
+}
+
+.badge.is-off {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.badge.is-pending {
+  color: #b07b00;
+  border-color: color-mix(in srgb, #e1ad01 60%, transparent);
+}
+
+.badge.is-alarm {
+  color: #fff;
+  background: #c0392b;
+  border-color: #c0392b;
+}
+
+/* ─── Panels (anlegen / bearbeiten) ─── */
+
+.mgmt-panel .sheet-body {
+  gap: 1.4rem;
+}
+
+.mgmt-form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.mgmt-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.mgmt-field > span:first-child {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mgmt-field .cal-input {
+  width: 100%;
+}
+
+.mgmt-password {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.mgmt-password .cal-input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.mgmt-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mgmt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.mgmt-actions .cal-hint {
+  margin: 0 auto 0 0;
+}
+
+.mgmt-lead {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.mgmt-copy {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.mgmt-copy pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mgmt-copy .btn {
+  justify-self: start;
+}
+
+.mgmt-mini {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.mgmt-mini li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mgmt-danger {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  border-top: 1px solid var(--line);
+}
+
+.mgmt-danger .btn-quiet {
+  justify-self: start;
+}
+
+.btn-danger {
+  color: #fff;
+  background: #c0392b;
+}
+
+/* ─── Phone ─── */
+
+@media (max-width: 899.98px) {
+  .mgmt-body {
+    flex-direction: column;
+  }
+
+  .mgmt-nav {
+    flex-direction: row;
+    width: auto;
+    padding: 0.5rem var(--gutter);
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mgmt-nav-title {
+    display: none;
+  }
+
+  .mgmt-nav-item {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 759.98px) {
+  .mgmt-row-head {
+    display: none;
+  }
+
+  .mgmt-users .mgmt-row,
+  .mgmt-attempts .mgmt-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 0.75rem;
+  }
+
+  .mgmt-users .mgmt-row > :nth-child(2),
+  .mgmt-attempts .mgmt-row > :nth-child(3) {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

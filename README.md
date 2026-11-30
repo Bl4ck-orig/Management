@@ -1,0 +1,92 @@
+# CODE;BLACK Management
+
+Verwaltung für die CODE;BLACK-Apps – unter **https://management.code-black.net**, nur im Browser und nur für Admins.
+Der erste Bereich sind die **Konten**; weitere Bereiche kommen nach und nach dazu.
+
+Management ist eines von drei Modulen, die zusammen in einem Server-Prozess laufen. Die anderen beiden:
+[Taskboard](https://github.com/Bl4ck-orig/Taskboard) (Aufgaben – und die gemeinsame Plattform) und
+[Calender](https://github.com/Bl4ck-orig/Calender) (Kalender). Die Repos liegen nebeneinander:
+`C:\SoftwareDevelopment\Taskboard`, `...\Calender`, `...\Management`.
+
+Das Modul gehört zu allem, was mit Konten zu tun hat: Anmeldung und **ein Login für alle Apps** (das Cookie gilt für
+`code-black.net`), Rollen, Startpasswörter, Passwort ändern, Anmeldeversuche. Die anderen Module kennen Personen nur
+über `IUserDirectory`.
+
+| Ordner | Inhalt |
+| ------ | ------ |
+| `server/Management.Module/` | Server-Teil: Konten, Anmeldung (Cookie, Sperre nach zu vielen Versuchen), Admin-API, Kommandozeile `user …`, Ortsbestimmung (eigene Tabellen und Migrationen in der gemeinsamen Datenbank) |
+| `web/` | Management-Web-App (React + TypeScript, Vite). `web/src/core` ist eine **Kopie** des gemeinsamen Web-Kerns aus dem Taskboard-Repo |
+| `deploy/` | Deployment (ruft das des Taskboard-Repos) |
+
+**Kopie nicht hier ändern:** `web/src/core` kommt aus dem Taskboard-Repo (`..\Taskboard\tools\sync-core.ps1`).
+Änderungen dort machen, abgleichen, in beiden Repos committen.
+
+## Konten
+
+- **Benutzer anlegen:** Name, E-Mail, Rolle (*Mitarbeiter* oder *Admin*) und ein Startpasswort (wird erzeugt, änderbar).
+  Danach stehen die Zugangsdaten zum Kopieren bereit. Wer sich mit einem Startpasswort anmeldet, muss zuerst ein
+  eigenes festlegen – vorher beantwortet der Server nichts anderes.
+- **Pro Person:** Name und E-Mail ändern, Rolle, deaktivieren/aktivieren, neues Startpasswort, **endgültig löschen**
+  (Name, E-Mail und Passwort werden entfernt, jedes Modul räumt seinen Teil auf: private Termine und Geburtstage
+  verschwinden, Zuweisungen im Taskboard werden frei; Aufgaben bleiben und zeigen „Ehemaliger Benutzer“).
+  Rolle, E-Mail, Status oder Passwort ändern meldet die Person überall ab.
+  Dazu: angelegt am, letzte Anmeldung, die letzten Anmeldeversuche.
+- **Schutz:** Es bleibt immer mindestens ein aktiver Admin; niemand kann sich selbst deaktivieren oder löschen.
+- **Eigenes Passwort:** in jeder App im Konto-Menü → *Passwort ändern* (die anderen Geräte werden abgemeldet).
+
+## Anmeldeversuche
+
+Jede Anmeldung der letzten 90 Tage mit Ergebnis (erfolgreich, falsches Passwort, unbekannte E-Mail, Konto
+deaktiviert, gesperrt), **Ort**, IP-Adresse und Gerät. Nach 10 Versuchen in 5 Minuten wird eine IP-Adresse bis zum
+Ende der 5 Minuten gesperrt (ein Neustart des Containers hebt das sofort auf); gesperrte Versuche werden höchstens
+einmal pro Minute notiert.
+
+**Ort:** wird auf dem Server nachgeschlagen – keine IP-Adresse verlässt den Server. Dafür lädt der Server einmal im
+Monat die freie Datenbank „IP to City Lite“ von db-ip.com (etwa 60 MB, Lizenz CC BY 4.0, *IP Geolocation by
+[DB-IP](https://db-ip.com)*) ins Daten-Volume (`/data/geoip`) und prüft zweimal am Tag, ob es eine neue gibt
+(`Taskboard:GeoIp:Enabled=false` schaltet das ab; in der Entwicklung ist es aus). Genauigkeit: Stadt oder Region,
+im Mobilfunk oft nur grob. Adressen aus dem eigenen Netz stehen als „Lokales Netz“ da.
+
+## Kommandozeile
+
+Für den ersten Admin oder im Notfall (Server läuft aus dem Taskboard-Repo):
+
+```powershell
+dotnet run --project ..\Taskboard\platform\Platform.Host -- user add mail@example.com "Vorname Nachname"
+dotnet run --project ..\Taskboard\platform\Platform.Host -- user list
+dotnet run --project ..\Taskboard\platform\Platform.Host -- user role mail@example.com admin
+```
+
+Auf dem Server: `wsl ssh -t hetzner-server "cd /opt/taskboard && docker compose run --rm app user list"`.
+
+## API (Modul Management)
+
+| Endpunkt | Zweck |
+| -------- | ----- |
+| `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Anmeldung (für alle Apps) |
+| `POST /api/me/password` | eigenes Passwort ändern |
+| `/api/admin/users…`, `GET /api/admin/login-attempts` | Konten und Anmeldeversuche (nur Admins) |
+
+Im Sync (`GET /api/sync`) liefert das Modul `users` (alle Personen, für „Zuständig“ im Taskboard).
+
+## Entwicklung
+
+Server und Datenbank laufen aus dem Taskboard-Repo (`dotnet run --project ..\Taskboard\platform\Platform.Host`,
+Port 5080 – siehe dessen README). Dann:
+
+```powershell
+npm --prefix web install      # einmalig
+npm --prefix web run dev      # http://localhost:5175, /api geht an den Server
+```
+
+Neue Migration (das EF-Werkzeug liegt im Taskboard-Repo):
+
+```powershell
+cd ..\Taskboard
+dotnet ef migrations add <Name> --project ..\Management\server\Management.Module --startup-project ..\Management\server\Management.Module --context ManagementDb --output-dir Data/Migrations
+```
+
+## Deployment
+
+Alle drei Apps laufen in einem Container. `.\deploy\deploy.ps1` ruft das Deployment des Taskboard-Repos auf, das den
+Stand aller drei Repos hochlädt, auf dem Server baut und neu startet (Daten bleiben).

@@ -1,0 +1,13 @@
+# .NET
+**/bin/
+**/obj/
+*.user
+.vs/
+publish/
+
+# Node
+web/node_modules/
+web/dist/
+
+# Claude Code local settings
+.claude/settings.local.json

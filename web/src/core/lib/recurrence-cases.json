@@ -1,0 +1,364 @@
+[
+  {
+    "name": "weekly on the start's weekday",
+    "start": "2026-12-03",
+    "rule": {
+      "freq": "weekly",
+      "interval": 1
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-03",
+      "2026-12-10",
+      "2026-12-17",
+      "2026-12-24",
+      "2026-12-31"
+    ]
+  },
+  {
+    "name": "weekly on Thursday and Friday",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "weekly",
+      "interval": 1,
+      "weekdays": [
+        4,
+        5
+      ]
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-14",
+    "skipped": [],
+    "expected": [
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-10",
+      "2026-12-11"
+    ]
+  },
+  {
+    "name": "weekly, earlier weekday than the start",
+    "start": "2026-12-03",
+    "rule": {
+      "freq": "weekly",
+      "interval": 1,
+      "weekdays": [
+        1,
+        4
+      ]
+    },
+    "from": "2026-11-25",
+    "to": "2026-12-10",
+    "skipped": [],
+    "expected": [
+      "2026-12-03",
+      "2026-12-07",
+      "2026-12-10"
+    ]
+  },
+  {
+    "name": "every other week, long after the start",
+    "start": "2026-01-05",
+    "rule": {
+      "freq": "weekly",
+      "interval": 2
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-07",
+      "2026-12-21"
+    ]
+  },
+  {
+    "name": "monthly on the 1st",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1
+    },
+    "from": "2027-01-01",
+    "to": "2027-03-31",
+    "skipped": [],
+    "expected": [
+      "2027-01-01",
+      "2027-02-01",
+      "2027-03-01"
+    ]
+  },
+  {
+    "name": "quarterly on the 5th",
+    "start": "2027-01-05",
+    "rule": {
+      "freq": "monthly",
+      "interval": 3
+    },
+    "from": "2027-01-01",
+    "to": "2027-12-31",
+    "skipped": [],
+    "expected": [
+      "2027-01-05",
+      "2027-04-05",
+      "2027-07-05",
+      "2027-10-05"
+    ]
+  },
+  {
+    "name": "monthly on the 31st (short months: last day)",
+    "start": "2027-01-31",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1
+    },
+    "from": "2027-01-01",
+    "to": "2027-06-30",
+    "skipped": [],
+    "expected": [
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+      "2027-05-31",
+      "2027-06-30"
+    ]
+  },
+  {
+    "name": "monthly on a chosen day after the start",
+    "start": "2026-12-10",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1,
+      "monthDay": 15
+    },
+    "from": "2026-12-01",
+    "to": "2027-01-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-15",
+      "2027-01-15"
+    ]
+  },
+  {
+    "name": "monthly on the first Thursday",
+    "start": "2026-12-03",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1,
+      "nth": 1,
+      "nthWeekday": 4
+    },
+    "from": "2027-01-01",
+    "to": "2027-03-31",
+    "skipped": [],
+    "expected": [
+      "2027-01-07",
+      "2027-02-04",
+      "2027-03-04"
+    ]
+  },
+  {
+    "name": "monthly on the last Friday",
+    "start": "2026-11-27",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1,
+      "nth": -1,
+      "nthWeekday": 5
+    },
+    "from": "2026-12-01",
+    "to": "2027-02-28",
+    "skipped": [],
+    "expected": [
+      "2026-12-25",
+      "2027-01-29",
+      "2027-02-26"
+    ]
+  },
+  {
+    "name": "yearly from 29.02.",
+    "start": "2024-02-29",
+    "rule": {
+      "freq": "yearly",
+      "interval": 1
+    },
+    "from": "2025-01-01",
+    "to": "2028-12-31",
+    "skipped": [],
+    "expected": [
+      "2025-02-28",
+      "2026-02-28",
+      "2027-02-28",
+      "2028-02-29"
+    ]
+  },
+  {
+    "name": "yearly birthday decades later",
+    "start": "1990-05-17",
+    "rule": {
+      "freq": "yearly",
+      "interval": 1
+    },
+    "from": "2026-01-01",
+    "to": "2027-12-31",
+    "skipped": [],
+    "expected": [
+      "2026-05-17",
+      "2027-05-17"
+    ]
+  },
+  {
+    "name": "daily, window starts before the start",
+    "start": "2026-12-30",
+    "rule": {
+      "freq": "daily",
+      "interval": 1
+    },
+    "from": "2026-12-01",
+    "to": "2027-01-02",
+    "skipped": [],
+    "expected": [
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02"
+    ]
+  },
+  {
+    "name": "every 3 days, long after the start",
+    "start": "2026-01-01",
+    "rule": {
+      "freq": "daily",
+      "interval": 3
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-15",
+    "skipped": [],
+    "expected": [
+      "2026-12-03",
+      "2026-12-06",
+      "2026-12-09",
+      "2026-12-12",
+      "2026-12-15"
+    ]
+  },
+  {
+    "name": "daily, 3 times",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "daily",
+      "interval": 1,
+      "count": 3
+    },
+    "from": "2026-11-01",
+    "to": "2027-01-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03"
+    ]
+  },
+  {
+    "name": "daily, 5 times, window in the middle",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "daily",
+      "interval": 1,
+      "count": 5
+    },
+    "from": "2026-12-04",
+    "to": "2026-12-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-04",
+      "2026-12-05"
+    ]
+  },
+  {
+    "name": "weekly until a date",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "weekly",
+      "interval": 1,
+      "until": "2026-12-15"
+    },
+    "from": "2026-12-01",
+    "to": "2027-01-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-01",
+      "2026-12-08",
+      "2026-12-15"
+    ]
+  },
+  {
+    "name": "weekly with a skipped day",
+    "start": "2026-12-03",
+    "rule": {
+      "freq": "weekly",
+      "interval": 1
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-20",
+    "skipped": [
+      "2026-12-10"
+    ],
+    "expected": [
+      "2026-12-03",
+      "2026-12-17"
+    ]
+  },
+  {
+    "name": "count includes skipped days",
+    "start": "2026-12-01",
+    "rule": {
+      "freq": "daily",
+      "interval": 1,
+      "count": 3
+    },
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "skipped": [
+      "2026-12-02"
+    ],
+    "expected": [
+      "2026-12-01",
+      "2026-12-03"
+    ]
+  },
+  {
+    "name": "once, inside the window",
+    "start": "2026-12-03",
+    "rule": null,
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "skipped": [],
+    "expected": [
+      "2026-12-03"
+    ]
+  },
+  {
+    "name": "once, outside the window",
+    "start": "2026-12-03",
+    "rule": null,
+    "from": "2026-12-04",
+    "to": "2026-12-31",
+    "skipped": [],
+    "expected": []
+  },
+  {
+    "name": "window before the start",
+    "start": "2027-03-01",
+    "rule": {
+      "freq": "monthly",
+      "interval": 1
+    },
+    "from": "2027-01-01",
+    "to": "2027-02-28",
+    "skipped": [],
+    "expected": []
+  }
+]

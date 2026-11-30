@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Management: a list of accounts in the style of the Taskboard and Kalender marks. -->
+  <rect width="512" height="512" fill="#1d1d1b"/>
+  <g fill="#e0e0e0">
+    <circle cx="164" cy="176" r="28" fill="#ffffff"/>
+    <rect x="212" y="158" width="164" height="36" rx="6" fill="#ffffff"/>
+    <circle cx="164" cy="256" r="28" fill-opacity=".42"/>
+    <rect x="212" y="238" width="164" height="36" rx="6" fill-opacity=".42"/>
+    <circle cx="164" cy="336" r="28" fill-opacity=".42"/>
+    <rect x="212" y="318" width="164" height="36" rx="6" fill-opacity=".42"/>
+  </g>
+</svg>
