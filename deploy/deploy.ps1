@@ -4,7 +4,10 @@
   C:\SoftwareDevelopment\Taskboard, ...\Management, ...\Calender.
 
     .\deploy\deploy.ps1
+    .\deploy\deploy.ps1 -SkipChecks   (ohne vorheriges Bauen und Testen aller Repos)
 #>
+param([switch]$SkipChecks)
+
 $deploy = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'Taskboard\deploy\deploy.ps1'
 if (-not (Test-Path $deploy)) { throw "$deploy fehlt: Das Taskboard-Repo muss neben diesem Repo liegen." }
-& $deploy
+& $deploy -SkipChecks:$SkipChecks

@@ -79,6 +79,8 @@ npm --prefix web install      # einmalig
 npm --prefix web run dev      # http://localhost:5175, /api geht an den Server
 ```
 
+Alle drei Repos auf einmal bauen und testen: `..\Taskboard\tools\check-all.ps1` – läuft auch vor jedem Deployment.
+
 Neue Migration (das EF-Werkzeug liegt im Taskboard-Repo):
 
 ```powershell
