@@ -49,13 +49,19 @@ public sealed class GeoIp : IDisposable
             var record = reader.Find<Dictionary<string, object>>(address);
             if (record is null) return null;
             var subdivisions = record.GetValueOrDefault("subdivisions") as IList<object>;
-            string?[] parts =
-            [
-                NameOf(record.GetValueOrDefault("city")),
-                NameOf(subdivisions?.FirstOrDefault()),
-                NameOf(record.GetValueOrDefault("country")),
-            ];
-            var names = parts.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+            var region = NameOf(subdivisions?.FirstOrDefault());
+            if (region is not null && GermanStates.TryGetValue(region, out var german)) region = german;
+            string?[] parts = [NameOf(record.GetValueOrDefault("city")), region, NameOf(record.GetValueOrDefault("country"))];
+
+            var names = new List<string>();
+            foreach (var part in parts)
+            {
+                if (string.IsNullOrWhiteSpace(part)) continue;
+                // "Berlin (Bezirk Tempelhof-Schöneberg), Berlin" – once is enough.
+                if (names.Any(n => n.Equals(part, StringComparison.OrdinalIgnoreCase)
+                                   || n.StartsWith(part + " ", StringComparison.OrdinalIgnoreCase))) continue;
+                names.Add(part);
+            }
             return names.Count == 0 ? null : string.Join(", ", names);
         }
         catch (Exception e)
@@ -65,6 +71,25 @@ public sealed class GeoIp : IDisposable
             return null;
         }
     }
+
+    /// <summary>The free database names German states only in English ("Lower Saxony", "State of Berlin").</summary>
+    private static readonly Dictionary<string, string> GermanStates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Baden-Wurttemberg"] = "Baden-Württemberg",
+        ["Bavaria"] = "Bayern",
+        ["State of Berlin"] = "Berlin",
+        ["Land Berlin"] = "Berlin",
+        ["Free Hanseatic City of Bremen"] = "Bremen",
+        ["Free and Hanseatic City of Hamburg"] = "Hamburg",
+        ["Hesse"] = "Hessen",
+        ["Lower Saxony"] = "Niedersachsen",
+        ["Mecklenburg-Western Pomerania"] = "Mecklenburg-Vorpommern",
+        ["North Rhine-Westphalia"] = "Nordrhein-Westfalen",
+        ["Rhineland-Palatinate"] = "Rheinland-Pfalz",
+        ["Saxony"] = "Sachsen",
+        ["Saxony-Anhalt"] = "Sachsen-Anhalt",
+        ["Thuringia"] = "Thüringen",
+    };
 
     /// <summary>German name if the database has one, otherwise English.</summary>
     private static string? NameOf(object? node)

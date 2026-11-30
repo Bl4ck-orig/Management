@@ -38,10 +38,10 @@ public static class LoginLog
     /// <summary>The rate limit rejected a sign-in: note it (once a minute per IP), with the e-mail if the body has one.</summary>
     public static async Task WriteBlockedAsync(HttpContext http, CancellationToken ct)
     {
-        var ip = http.Connection.RemoteIpAddress?.ToString() ?? "";
+        var key = ClientAddress.LimitKey(http.Connection.RemoteIpAddress);
         var now = DateTime.UtcNow;
-        if (LastBlocked.TryGetValue(ip, out var last) && now - last < TimeSpan.FromMinutes(1)) return;
-        LastBlocked[ip] = now;
+        if (LastBlocked.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(1)) return;
+        LastBlocked[key] = now;
         if (LastBlocked.Count > 10_000) LastBlocked.Clear(); // don't grow without bound under a distributed attack
 
         var email = "";

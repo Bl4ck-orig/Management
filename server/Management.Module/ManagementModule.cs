@@ -45,9 +45,9 @@ public sealed class ManagementModule : PlatformModule
                 await rejected.HttpContext.Response.WriteAsJsonAsync(
                     new ApiError("Zu viele Versuche. Bitte in ein paar Minuten noch einmal."), ct);
             };
-            // At most 10 sign-in attempts (or password changes) per IP address every 5 minutes.
+            // At most 10 sign-in attempts (or password changes) per IP address (IPv6: per /64) every 5 minutes.
             options.AddPolicy(AuthEndpoints.LoginRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientAddress.LimitKey(http.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
         });
 

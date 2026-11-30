@@ -38,14 +38,16 @@ Das Modul gehört zu allem, was mit Konten zu tun hat: Anmeldung und **ein Login
 
 Jede Anmeldung der letzten 90 Tage mit Ergebnis (erfolgreich, falsches Passwort, unbekannte E-Mail, Konto
 deaktiviert, gesperrt), **Ort**, IP-Adresse und Gerät. Nach 10 Versuchen in 5 Minuten wird eine IP-Adresse bis zum
-Ende der 5 Minuten gesperrt (ein Neustart des Containers hebt das sofort auf); gesperrte Versuche werden höchstens
-einmal pro Minute notiert.
+Ende der 5 Minuten gesperrt – bei IPv6 das ganze /64-Netz, denn ein Anschluss hat davon beliebig viele Adressen (ein
+Neustart des Containers hebt die Sperre sofort auf); gesperrte Versuche werden höchstens einmal pro Minute notiert.
 
 **Ort:** wird auf dem Server nachgeschlagen – keine IP-Adresse verlässt den Server. Dafür lädt der Server einmal im
 Monat die freie Datenbank „IP to City Lite“ von db-ip.com (etwa 60 MB, Lizenz CC BY 4.0, *IP Geolocation by
 [DB-IP](https://db-ip.com)*) ins Daten-Volume (`/data/geoip`) und prüft zweimal am Tag, ob es eine neue gibt
 (`Taskboard:GeoIp:Enabled=false` schaltet das ab; in der Entwicklung ist es aus). Genauigkeit: Stadt oder Region,
-im Mobilfunk oft nur grob. Adressen aus dem eigenen Netz stehen als „Lokales Netz“ da.
+im Mobilfunk und bei Kabelanschlüssen oft nur der Knotenpunkt des Anbieters. Bundesländer stehen auf Deutsch da.
+Adressen aus dem eigenen Netz stehen als „Lokales Netz“ da – steht das bei Anmeldungen von außen, kommt die echte
+Adresse nicht beim Server an (siehe „IPv6 im Docker-Netz“ im Taskboard-README).
 
 ## Kommandozeile
 
