@@ -1,5 +1,5 @@
 import { keyBetween } from '../lib/positions';
-import type { CalendarRole, Item, Status } from '../lib/types';
+import type { CalendarRole, Item, Project, ProjectSection, Status } from '../lib/types';
 import { uuid } from '../lib/util';
 import { itemsOf, sortedProjects, useStore, type ItemPatch } from './store';
 import { enqueue } from './sync';
@@ -14,13 +14,22 @@ function positionIn(projectId: string, status: Status, placement: 'start' | 'end
 }
 
 /** New projects go to the end of the sidebar. */
-export function createProject(name: string): string | null {
+export function createProject(name: string, section: ProjectSection = 'projects'): string | null {
   const trimmed = name.trim();
   if (!trimmed) return null;
   const id = uuid();
   const last = sortedProjects(useStore.getState().view.projects).at(-1);
-  enqueue({ type: 'project.create', project: { id, name: trimmed, position: keyBetween(last?.position ?? null, null), color: null } });
+  const position = keyBetween(last?.position ?? null, null);
+  enqueue({ type: 'project.create', project: { id, name: trimmed, position, color: null, ...(section === 'areas' && { section }) } });
   return id;
+}
+
+/** "projects" or "areas": the sidebar list the project shows up in (at its end). */
+export function setProjectSection(id: string, section: ProjectSection): void {
+  const current = useStore.getState().view.projects[id];
+  if (!current || (current.section ?? 'projects') === section) return;
+  const last = sortedProjects(useStore.getState().view.projects).filter((p) => p.id !== id).at(-1);
+  enqueue({ type: 'project.update', id, patch: { section, position: keyBetween(last?.position ?? null, null) } });
 }
 
 export function renameProject(id: string, name: string): void {
@@ -30,9 +39,12 @@ export function renameProject(id: string, name: string): void {
   enqueue({ type: 'project.update', id, patch: { name: trimmed } });
 }
 
-/** Moves a project to `index` in the sidebar order: only its own key changes. */
-export function moveProject(id: string, index: number): void {
-  const others = sortedProjects(useStore.getState().view.projects).filter((p) => p.id !== id);
+/**
+ * Moves a project to `index` of `list` (its sidebar section; default: all projects): only its own key changes,
+ * to one between its new neighbours in that list.
+ */
+export function moveProject(id: string, index: number, list?: readonly Project[]): void {
+  const others = (list ?? sortedProjects(useStore.getState().view.projects)).filter((p) => p.id !== id);
   const position = keyBetween(others[index - 1]?.position ?? null, others[index]?.position ?? null);
   enqueue({ type: 'project.update', id, patch: { position } });
 }

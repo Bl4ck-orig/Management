@@ -31,6 +31,12 @@ export type Role = 'admin' | 'member';
 /** A project shown in the calendar: one-off tasks created there go to "tasks", recurring ones to "recurring". */
 export type CalendarRole = 'tasks' | 'recurring';
 
+/**
+ * Where a project is listed in the sidebar: "projects" (things with a goal, like a game) or "areas" (ongoing lists
+ * like General or recurring chores). Both work the same; it only keeps the list tidy.
+ */
+export type ProjectSection = 'projects' | 'areas';
+
 export interface Project {
   id: string;
   name: string;
@@ -40,6 +46,8 @@ export interface Project {
   color: string | null;
   /** Shown in the calendar as one of its calendars (missing = no). */
   calendar?: CalendarRole | null;
+  /** Sidebar section (missing = "projects"). */
+  section?: ProjectSection | null;
   createdAt: string;
   updatedAt: string;
   /** Change sequence number of the last server write (0 = not yet confirmed). */
@@ -85,6 +93,8 @@ export interface CalendarEntry {
   /** Days left out of a series. */
   skipped: Day[];
   yearKnown: boolean;
+  /** Appointments: an own color from the project palette ("#rrggbb"); null/missing = the usual one. */
+  color?: string | null;
   createdAt: string;
   updatedAt: string;
   seq: number;

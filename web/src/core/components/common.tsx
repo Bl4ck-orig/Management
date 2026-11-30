@@ -138,7 +138,7 @@ export function Notices() {
         </div>
       )}
       {updateApp && (
-        <div className="toast" role="status">
+        <div className="toast is-update" role="status">
           <span>Neue Version verfügbar.</span>
           <button type="button" onClick={updateApp}>
             Neu laden

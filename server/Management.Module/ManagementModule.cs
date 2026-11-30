@@ -99,6 +99,12 @@ internal sealed class AccountService(ManagementDb db) : IUserDirectory, ISyncCon
 {
     public Task<bool> ExistsAsync(Guid userId, CancellationToken ct) => db.Users.AnyAsync(u => u.Id == userId, ct);
 
+    public Task<Guid?> FindByEmailAsync(string email, CancellationToken ct)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        return db.Users.Where(u => u.Email == normalized && u.DeletedAt == null).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
+    }
+
     /// <summary>Always the complete list – deleted accounts included ("Ehemaliger Benutzer"), tasks may still point to them.</summary>
     public async Task ContributeAsync(SyncRequest request, IDictionary<string, object?> response, CancellationToken ct)
     {

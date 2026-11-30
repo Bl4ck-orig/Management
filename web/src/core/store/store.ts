@@ -6,11 +6,11 @@ import type { CalendarEntry, CalendarSettings, Item, ItemCheck, Me, Project, Sta
 export type NewItem = Pick<Item, 'id' | 'projectId' | 'title' | 'description' | 'status' | 'position' | 'assigneeId'> &
   Partial<Pick<Item, 'dueDate' | 'recurrence'>>;
 export type ItemPatch = Partial<Pick<Item, 'title' | 'description' | 'status' | 'position' | 'assigneeId' | 'dueDate' | 'recurrence'>>;
-export type NewProject = Pick<Project, 'id' | 'name' | 'position' | 'color'>;
-export type ProjectPatch = Partial<Pick<Project, 'name' | 'position' | 'color' | 'calendar'>>;
+export type NewProject = Pick<Project, 'id' | 'name' | 'position' | 'color' | 'section'>;
+export type ProjectPatch = Partial<Pick<Project, 'name' | 'position' | 'color' | 'calendar' | 'section'>>;
 export type NewEntry = Pick<
   CalendarEntry,
-  'id' | 'kind' | 'title' | 'notes' | 'date' | 'startTime' | 'endTime' | 'recurrence' | 'skipped' | 'yearKnown'
+  'id' | 'kind' | 'title' | 'notes' | 'date' | 'startTime' | 'endTime' | 'recurrence' | 'skipped' | 'yearKnown' | 'color'
 >;
 export type EntryPatch = Partial<Omit<NewEntry, 'id' | 'kind'>>;
 export type CheckChange = { itemId: string; date: string; done: boolean };
