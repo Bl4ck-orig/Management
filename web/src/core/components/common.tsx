@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject, type TextareaHTMLAttributes } from 'react';
+import { dayOf, type Day } from '../lib/dates';
 import { productName } from '../lib/hosts';
 import type { User } from '../lib/types';
 import { cx } from '../lib/util';
@@ -50,6 +51,16 @@ export function useDocumentTitle(title?: string) {
   useEffect(() => {
     document.title = title ? `${title} · ${productName()}` : `${productName()} · CODE;BLACK`;
   }, [title]);
+}
+
+/** Today's date, switching over at midnight (checked twice a minute). */
+export function useToday(): Day {
+  const [today, setToday] = useState(dayOf);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(dayOf()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return today;
 }
 
 /** Wide screens get the docked sidebar; phones and small tablets a menu drawer. */

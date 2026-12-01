@@ -1,3 +1,4 @@
+import type { Day } from '../lib/dates';
 import { keyBetween } from '../lib/positions';
 import type { CalendarRole, Item, Project, ProjectSection, Status } from '../lib/types';
 import { uuid } from '../lib/util';
@@ -117,4 +118,9 @@ export function moveItem(id: string, status: Status, placement: 'start' | 'end' 
 
 export function deleteItem(id: string): void {
   enqueue({ type: 'item.delete', id });
+}
+
+/** Ticks one round of a recurring task off (or opens it again). The task itself stays as it is. */
+export function setRoundDone(itemId: string, date: Day, done: boolean): void {
+  enqueue({ type: 'check.set', check: { itemId, date, done } });
 }
