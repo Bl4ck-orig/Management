@@ -53,12 +53,36 @@ export function useDocumentTitle(title?: string) {
   }, [title]);
 }
 
-/** Today's date, switching over at midnight (checked twice a minute). */
+/**
+ * Today's date. It switches over right at midnight (a timer set for then), as soon as the page is shown again – a
+ * phone that slept through midnight, an app brought back – and, should all that miss, within half a minute.
+ */
 export function useToday(): Day {
   const [today, setToday] = useState(dayOf);
   useEffect(() => {
-    const timer = setInterval(() => setToday(dayOf()), 30_000);
-    return () => clearInterval(timer);
+    const refresh = () => setToday(dayOf()); // same day → no re-render
+    const interval = setInterval(refresh, 30_000);
+    let midnight: ReturnType<typeof setTimeout> | undefined;
+    const armMidnight = () => {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      midnight = setTimeout(() => {
+        refresh();
+        armMidnight();
+      }, next.getTime() - now.getTime());
+    };
+    armMidnight();
+    const onVisible = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(midnight);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
   }, []);
   return today;
 }
