@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { byPosition } from '../lib/positions';
-import type { CalendarEntry, CalendarSettings, Item, ItemCheck, Me, Project, Status, User } from '../lib/types';
+import type { CalendarEntry, CalendarSettings, Item, ItemCheck, Me, Note, Project, Status, User } from '../lib/types';
 
 export type NewItem = Pick<Item, 'id' | 'projectId' | 'title' | 'description' | 'status' | 'position' | 'assigneeId'> &
   Partial<Pick<Item, 'dueDate' | 'recurrence'>>;
@@ -14,6 +14,9 @@ export type NewEntry = Pick<
 >;
 export type EntryPatch = Partial<Omit<NewEntry, 'id' | 'kind'>>;
 export type CheckChange = { itemId: string; date: string; done: boolean };
+/** `trashed`: into the trash (true) or back out of it (false) – the server notes when. */
+export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'pinned'>> & { trashed?: boolean };
+export type NewNote = Pick<Note, 'id'> & NotePatch;
 
 export const checkId = (itemId: string, date: string) => `${itemId}_${date}`;
 
@@ -28,7 +31,10 @@ export type Mutation =
   | { type: 'entry.create'; entry: NewEntry }
   | { type: 'entry.update'; id: string; patch: EntryPatch }
   | { type: 'entry.delete'; id: string }
-  | { type: 'check.set'; check: CheckChange };
+  | { type: 'check.set'; check: CheckChange }
+  | { type: 'note.create'; note: NewNote }
+  | { type: 'note.update'; id: string; patch: NotePatch }
+  | { type: 'note.delete'; id: string };
 
 export interface PendingMutation {
   mid: string;
@@ -51,6 +57,8 @@ export interface ServerState {
   checks: Record<string, ItemCheck>;
   /** Your calendar settings (reminder time); null until the first pull (and in caches from before). */
   calendarSettings?: CalendarSettings | null;
+  /** Your notes (Notes), those in the trash included. */
+  notes: Record<string, Note>;
   /** id → seq of its deletion, so a late, older copy can't bring a deleted entity back. */
   tombstones: Record<string, number>;
 }
@@ -61,6 +69,7 @@ export interface ViewState {
   items: Record<string, Item>;
   entries: Record<string, CalendarEntry>;
   checks: Record<string, ItemCheck>;
+  notes: Record<string, Note>;
 }
 
 export interface State {
@@ -85,9 +94,10 @@ export const emptyServer = (): ServerState => ({
   entries: {},
   checks: {},
   calendarSettings: null,
+  notes: {},
   tombstones: {},
 });
-export const emptyView = (): ViewState => ({ projects: {}, items: {}, entries: {}, checks: {} });
+export const emptyView = (): ViewState => ({ projects: {}, items: {}, entries: {}, checks: {}, notes: {} });
 
 export const useStore = create<State>()(() => ({
   auth: 'unknown',
@@ -103,19 +113,26 @@ export const useStore = create<State>()(() => ({
 }));
 
 export function derive(server: ServerState, pending: PendingMutation[]): ViewState {
-  const base: ViewState = { projects: server.projects, items: server.items, entries: server.entries, checks: server.checks };
+  const base: ViewState = {
+    projects: server.projects,
+    items: server.items,
+    entries: server.entries,
+    checks: server.checks,
+    notes: server.notes,
+  };
   if (pending.length === 0) return base;
   const view: ViewState = {
     projects: { ...base.projects },
     items: { ...base.items },
     entries: { ...base.entries },
     checks: { ...base.checks },
+    notes: { ...base.notes },
   };
   for (const p of pending) applyMutation(view, p);
   return view;
 }
 
-function applyMutation({ projects, items, entries, checks }: ViewState, p: PendingMutation): void {
+function applyMutation({ projects, items, entries, checks, notes }: ViewState, p: PendingMutation): void {
   const m = p.m;
   switch (m.type) {
     case 'project.create':
@@ -171,6 +188,37 @@ function applyMutation({ projects, items, entries, checks }: ViewState, p: Pendi
       checks[id] = { id, ...m.check, updatedAt: p.at, seq: checks[id]?.seq ?? 0 };
       break;
     }
+    case 'note.create':
+      if (!notes[m.note.id]) {
+        const { trashed, ...fields } = m.note;
+        notes[m.note.id] = {
+          title: '',
+          body: '',
+          pinned: false,
+          ...fields,
+          trashedAt: trashed ? p.at : null,
+          editedAt: p.at,
+          createdAt: p.at,
+          updatedAt: p.at,
+          seq: 0,
+        };
+      }
+      break;
+    case 'note.update': {
+      const current = notes[m.id];
+      if (!current) break;
+      const { trashed, ...fields } = m.patch;
+      const next: Note = { ...current, ...fields, updatedAt: p.at };
+      const edited =
+        (fields.title !== undefined && fields.title !== current.title) || (fields.body !== undefined && fields.body !== current.body);
+      if (edited) next.editedAt = p.at;
+      if (trashed !== undefined) next.trashedAt = trashed ? (current.trashedAt ?? p.at) : null;
+      notes[m.id] = next;
+      break;
+    }
+    case 'note.delete':
+      delete notes[m.id];
+      break;
   }
 }
 

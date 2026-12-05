@@ -1,4 +1,4 @@
-import { CalendarDays, KeyRound, LayoutGrid, LogOut, Settings2, Smartphone } from 'lucide-react';
+import { CalendarDays, KeyRound, LayoutGrid, LogOut, NotebookPen, Settings2, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { appUrl, type AppKind } from '../lib/hosts';
@@ -32,7 +32,8 @@ const APPS = [
 ] as const;
 
 /**
- * The account button with its menu: switch between Taskboard, Kalender and Management, app downloads, password, sign out.
+ * The account button with its menu: switch between Taskboard, Kalender, Notes and Management, app downloads, password,
+ * sign out.
  * `children` adds app-specific entries (e.g. the calendar's reminder settings).
  */
 export function AccountMenu({ current, children }: { current: AppKind; children?: ReactNode }) {
@@ -102,6 +103,11 @@ export function AccountMenu({ current, children }: { current: AppKind; children?
               {current !== 'kalender' && (
                 <SwitchLink href={appUrl('kalender')} onClick={close}>
                   <CalendarDays size={16} aria-hidden="true" /> Kalender
+                </SwitchLink>
+              )}
+              {current !== 'notes' && (
+                <SwitchLink href={appUrl('notes')} onClick={close}>
+                  <NotebookPen size={16} aria-hidden="true" /> Notes
                 </SwitchLink>
               )}
               {current !== 'management' && me.role === 'admin' && (

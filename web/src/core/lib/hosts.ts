@@ -1,19 +1,21 @@
 /**
- * Taskboard, Kalender and Management are three web apps on one server, each under its own address:
- * board.code-black.net, calender.code-black.net and management.code-black.net. One login for all of them – the
- * login cookie belongs to code-black.net. Each app tells the core which one it is (startApp in its main.tsx).
- * During development every app runs on its own Vite port: Taskboard 5173, Kalender 5174, Management 5175.
+ * Taskboard, Kalender, Management and Notes are four web apps on one server, each under its own address:
+ * board.code-black.net, calender.code-black.net, management.code-black.net and notes.code-black.net. One login for
+ * all of them – the login cookie belongs to code-black.net. Each app tells the core which one it is (startApp in its
+ * main.tsx). During development every app runs on its own Vite port: Taskboard 5173, Kalender 5174, Management 5175,
+ * Notes 5176.
  */
-export type AppKind = 'taskboard' | 'kalender' | 'management';
+export type AppKind = 'taskboard' | 'kalender' | 'management' | 'notes';
 
 const PREFIXES: Record<AppKind, string[]> = {
   taskboard: ['board.'],
   kalender: ['calender.', 'calendar.', 'kalender.'],
   management: ['management.'],
+  notes: ['notes.'],
 };
-const SUBDOMAIN: Record<AppKind, string> = { taskboard: 'board', kalender: 'calender', management: 'management' };
-const DEV_PORT: Record<AppKind, number> = { taskboard: 5173, kalender: 5174, management: 5175 };
-const NAMES: Record<AppKind, string> = { taskboard: 'Taskboard', kalender: 'Kalender', management: 'Management' };
+const SUBDOMAIN: Record<AppKind, string> = { taskboard: 'board', kalender: 'calender', management: 'management', notes: 'notes' };
+const DEV_PORT: Record<AppKind, number> = { taskboard: 5173, kalender: 5174, management: 5175, notes: 5176 };
+const NAMES: Record<AppKind, string> = { taskboard: 'Taskboard', kalender: 'Kalender', management: 'Management', notes: 'Notes' };
 
 let current: AppKind = 'taskboard';
 
@@ -60,5 +62,5 @@ export function redirectOldLinks(): boolean {
   return true;
 }
 
-/** "Taskboard", "Kalender" or "Management" – for titles and the logo line. */
+/** "Taskboard", "Kalender", "Management" or "Notes" – for titles and the logo line. */
 export const productName = () => NAMES[current];

@@ -112,6 +112,23 @@ export interface ItemCheck {
   deleted?: boolean;
 }
 
+/** A note (Notes) – private to its owner. */
+export interface Note {
+  id: string;
+  /** One line; may be empty (the list then shows the first line of the text). */
+  title: string;
+  body: string;
+  pinned: boolean;
+  /** In the trash since (ISO time); null = not in the trash. After 30 days it is deleted for good. */
+  trashedAt: string | null;
+  /** Last change of title or text – pinning or trashing doesn't count. */
+  editedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  seq: number;
+  deleted?: boolean;
+}
+
 export interface SyncResponse {
   seq: number;
   full: boolean;
@@ -121,6 +138,7 @@ export interface SyncResponse {
   entries?: CalendarEntry[];
   checks?: ItemCheck[];
   calendarSettings?: CalendarSettings;
+  notes?: Note[];
 }
 
 /** The person's calendar settings (Kalender). */

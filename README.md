@@ -3,10 +3,11 @@
 Verwaltung für die CODE;BLACK-Apps – unter **https://management.code-black.net**, nur im Browser und nur für Admins.
 Der erste Bereich sind die **Konten**; weitere Bereiche kommen nach und nach dazu.
 
-Management ist eines von drei Modulen, die zusammen in einem Server-Prozess laufen. Die anderen beiden:
-[Taskboard](https://github.com/Bl4ck-orig/Taskboard) (Aufgaben – und die gemeinsame Plattform) und
-[Calender](https://github.com/Bl4ck-orig/Calender) (Kalender). Die Repos liegen nebeneinander:
-`C:\SoftwareDevelopment\Taskboard`, `...\Calender`, `...\Management`.
+Management ist eines von vier Modulen, die zusammen in einem Server-Prozess laufen. Die anderen:
+[Taskboard](https://github.com/Bl4ck-orig/Taskboard) (Aufgaben – und die gemeinsame Plattform),
+[Calender](https://github.com/Bl4ck-orig/Calender) (Kalender) und [Notes](https://github.com/Bl4ck-orig/Notes)
+(Notizen). Die Repos liegen nebeneinander: `C:\SoftwareDevelopment\Taskboard`, `...\Calender`, `...\Management`,
+`...\Notes`.
 
 Das Modul gehört zu allem, was mit Konten zu tun hat: Anmeldung und **ein Login für alle Apps** (das Cookie gilt für
 `code-black.net`), Rollen, Startpasswörter, Passwort ändern, Anmeldeversuche. Die anderen Module kennen Personen nur
@@ -81,7 +82,7 @@ npm --prefix web install      # einmalig
 npm --prefix web run dev      # http://localhost:5175, /api geht an den Server
 ```
 
-Alle drei Repos auf einmal bauen und testen: `..\Taskboard\tools\check-all.ps1` – läuft auch vor jedem Deployment.
+Alle Repos auf einmal bauen und testen: `..\Taskboard\tools\check-all.ps1` – läuft auch vor jedem Deployment.
 
 Neue Migration (das EF-Werkzeug liegt im Taskboard-Repo):
 
@@ -92,5 +93,5 @@ dotnet ef migrations add <Name> --project ..\Management\server\Management.Module
 
 ## Deployment
 
-Alle drei Apps laufen in einem Container. `.\deploy\deploy.ps1` ruft das Deployment des Taskboard-Repos auf, das den
-Stand aller drei Repos hochlädt, auf dem Server baut und neu startet (Daten bleiben).
+Alle vier Apps laufen in einem Container. `.\deploy\deploy.ps1` ruft das Deployment des Taskboard-Repos auf, das den
+Stand aller vier Repos hochlädt, auf dem Server baut und neu startet (Daten bleiben).

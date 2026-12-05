@@ -8,7 +8,7 @@
  * The UI always renders `derive(server, pending)`: confirmed server state plus not-yet-confirmed changes.
  */
 import { api, ApiError, NetworkError } from '../lib/api';
-import type { CalendarEntry, CalendarSettings, DeletedResponse, Item, ItemCheck, Me, Project, SyncResponse } from '../lib/types';
+import type { CalendarEntry, CalendarSettings, DeletedResponse, Item, ItemCheck, Me, Note, Project, SyncResponse } from '../lib/types';
 import { uuid } from '../lib/util';
 import { clearPersisted, loadOutbox, loadSnapshot, saveOutbox, saveSnapshot } from './persist';
 import { derive, emptyServer, emptyView, useStore, type Mutation, type PendingMutation, type ServerState } from './store';
@@ -71,10 +71,12 @@ function applySync(res: SyncResponse) {
     const items: Record<string, Item> = start(prev.items);
     const entries: Record<string, CalendarEntry> = start(prev.entries);
     const checks: Record<string, ItemCheck> = start(prev.checks);
+    const notes: Record<string, Note> = start(prev.notes);
     for (const project of res.projects) merge(projects, project, tombstones);
     for (const item of res.items) merge(items, item, tombstones);
     for (const entry of res.entries ?? []) merge(entries, entry, tombstones);
     for (const check of res.checks ?? []) merge(checks, check, tombstones);
+    for (const note of res.notes ?? []) merge(notes, note, tombstones);
 
     const server: ServerState = {
       seq: res.full ? res.seq : Math.max(prev.seq, res.seq),
@@ -84,6 +86,7 @@ function applySync(res: SyncResponse) {
       entries,
       checks,
       calendarSettings: newer(prev.calendarSettings, res.calendarSettings),
+      notes,
       tombstones,
     };
     return { server, view: derive(server, s.pending), hydrated: true, online: true };
@@ -100,6 +103,7 @@ function applyAck(done: PendingMutation, result: unknown) {
       items: { ...prev.items },
       entries: { ...prev.entries },
       checks: { ...prev.checks },
+      notes: { ...prev.notes },
       tombstones: { ...prev.tombstones },
     };
     const m = done.m;
@@ -135,6 +139,15 @@ function applyAck(done: PendingMutation, result: unknown) {
       case 'check.set':
         merge(server.checks, result as ItemCheck, server.tombstones);
         break;
+      case 'note.create':
+      case 'note.update':
+        merge(server.notes, result as Note, server.tombstones);
+        break;
+      case 'note.delete': {
+        const { id, seq } = result as DeletedResponse;
+        merge(server.notes, { id, seq, deleted: true } as Note, server.tombstones);
+        break;
+      }
     }
     const pending = s.pending.filter((p) => p.mid !== done.mid);
     return { server, pending, view: derive(server, pending), online: true };
@@ -158,7 +171,7 @@ export function enqueue(m: Mutation): void {
   const last = pending.at(-1);
   const canMerge = last !== undefined && last.mid !== inFlight;
 
-  // Typing in a description produces many updates; fold them into the one still waiting.
+  // Typing in a description (or a note) produces many updates; fold them into the one still waiting.
   if (canMerge && m.type === 'item.update' && last.m.type === 'item.update' && last.m.id === m.id) {
     pending[pending.length - 1] = { ...last, m: { ...last.m, patch: { ...last.m.patch, ...m.patch } } };
   } else if (canMerge && m.type === 'item.update' && last.m.type === 'item.create' && last.m.item.id === m.id) {
@@ -167,6 +180,10 @@ export function enqueue(m: Mutation): void {
     pending[pending.length - 1] = { ...last, m: { ...last.m, patch: { ...last.m.patch, ...m.patch } } };
   } else if (canMerge && m.type === 'entry.update' && last.m.type === 'entry.create' && last.m.entry.id === m.id) {
     pending[pending.length - 1] = { ...last, m: { ...last.m, entry: { ...last.m.entry, ...m.patch } } };
+  } else if (canMerge && m.type === 'note.update' && last.m.type === 'note.update' && last.m.id === m.id) {
+    pending[pending.length - 1] = { ...last, m: { ...last.m, patch: { ...last.m.patch, ...m.patch } } };
+  } else if (canMerge && m.type === 'note.update' && last.m.type === 'note.create' && last.m.note.id === m.id) {
+    pending[pending.length - 1] = { ...last, m: { ...last.m, note: { ...last.m.note, ...m.patch } } };
   } else {
     pending.push({ mid: uuid(), at: new Date().toISOString(), userId: s.me.id, attempts: 0, m });
   }
@@ -198,6 +215,12 @@ function send(m: Mutation): Promise<unknown> {
       return api('DELETE', `/api/entries/${m.id}`);
     case 'check.set':
       return api('PUT', '/api/checks', m.check);
+    case 'note.create':
+      return api('POST', '/api/notes', m.note);
+    case 'note.update':
+      return api('PATCH', `/api/notes/${m.id}`, m.patch);
+    case 'note.delete':
+      return api('DELETE', `/api/notes/${m.id}`);
   }
 }
 
@@ -397,7 +420,7 @@ export async function boot(): Promise<void> {
   if (snapshot) {
     const outbox = loadOutbox();
     const pending = outbox?.userId === snapshot.userId ? outbox.pending : [];
-    // Caches from before the calendar lack its maps.
+    // Caches from before the calendar (or Notes) lack their maps.
     const server: ServerState = { ...emptyServer(), ...snapshot.server };
     useStore.setState({
       me: snapshot.me,
