@@ -15,7 +15,8 @@ export type NewEntry = Pick<
 export type EntryPatch = Partial<Omit<NewEntry, 'id' | 'kind'>>;
 export type CheckChange = { itemId: string; date: string; done: boolean };
 /** `trashed`: into the trash (true) or back out of it (false) – the server notes when. */
-export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'pinned'>> & { trashed?: boolean };
+/** A `body` without `format` is plain text – as the server reads it. */
+export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'format' | 'pinned'>> & { trashed?: boolean };
 export type NewNote = Pick<Note, 'id'> & NotePatch;
 
 export const checkId = (itemId: string, date: string) => `${itemId}_${date}`;
@@ -194,6 +195,7 @@ function applyMutation({ projects, items, entries, checks, notes }: ViewState, p
         notes[m.note.id] = {
           title: '',
           body: '',
+          format: 'text',
           pinned: false,
           ...fields,
           trashedAt: trashed ? p.at : null,
@@ -209,8 +211,11 @@ function applyMutation({ projects, items, entries, checks, notes }: ViewState, p
       if (!current) break;
       const { trashed, ...fields } = m.patch;
       const next: Note = { ...current, ...fields, updatedAt: p.at };
+      if (fields.body !== undefined) next.format = fields.format ?? 'text';
       const edited =
-        (fields.title !== undefined && fields.title !== current.title) || (fields.body !== undefined && fields.body !== current.body);
+        (fields.title !== undefined && fields.title !== current.title) ||
+        (fields.body !== undefined && fields.body !== current.body) ||
+        (next.format ?? 'text') !== (current.format ?? 'text');
       if (edited) next.editedAt = p.at;
       if (trashed !== undefined) next.trashedAt = trashed ? (current.trashedAt ?? p.at) : null;
       notes[m.id] = next;

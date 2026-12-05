@@ -112,12 +112,18 @@ export interface ItemCheck {
   deleted?: boolean;
 }
 
+/** How a note's text is written: plain text (notes from before the editor, imports) or the editor's HTML. */
+export type NoteFormat = 'text' | 'html';
+
 /** A note (Notes) – private to its owner. */
 export interface Note {
   id: string;
   /** One line; may be empty (the list then shows the first line of the text). */
   title: string;
+  /** The text as `format` says: plain text with "\n" line breaks, or the editor's HTML. */
   body: string;
+  /** Missing in caches from before the editor: plain text. */
+  format?: NoteFormat;
   pinned: boolean;
   /** In the trash since (ISO time); null = not in the trash. After 30 days it is deleted for good. */
   trashedAt: string | null;
