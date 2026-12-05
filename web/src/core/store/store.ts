@@ -16,7 +16,7 @@ export type EntryPatch = Partial<Omit<NewEntry, 'id' | 'kind'>>;
 export type CheckChange = { itemId: string; date: string; done: boolean };
 /** `trashed`: into the trash (true) or back out of it (false) – the server notes when. */
 /** A `body` without `format` is plain text – as the server reads it. */
-export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'format' | 'pinned'>> & { trashed?: boolean };
+export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'format' | 'pinned' | 'position'>> & { trashed?: boolean };
 export type NewNote = Pick<Note, 'id'> & NotePatch;
 
 export const checkId = (itemId: string, date: string) => `${itemId}_${date}`;
@@ -197,6 +197,7 @@ function applyMutation({ projects, items, entries, checks, notes }: ViewState, p
           body: '',
           format: 'text',
           pinned: false,
+          position: '',
           ...fields,
           trashedAt: trashed ? p.at : null,
           editedAt: p.at,

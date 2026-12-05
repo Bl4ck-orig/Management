@@ -125,9 +125,14 @@ export interface Note {
   /** Missing in caches from before the editor: plain text. */
   format?: NoteFormat;
   pinned: boolean;
+  /**
+   * Its place in the list, set by moving it there: an order key (fractional index) – the largest one on top, pinned and
+   * other notes each in their own group. Missing in caches from before the order.
+   */
+  position?: string;
   /** In the trash since (ISO time); null = not in the trash. After 30 days it is deleted for good. */
   trashedAt: string | null;
-  /** Last change of title or text – pinning or trashing doesn't count. */
+  /** Last change of title or text – pinning, moving or trashing doesn't count. */
   editedAt: string;
   createdAt: string;
   updatedAt: string;
