@@ -50,6 +50,7 @@ export function describeDevice(userAgent: string): string {
   if (!userAgent) return '–';
   if (/KalenderApp\//.test(userAgent)) return 'Kalender-App';
   if (/TaskboardApp\//.test(userAgent)) return 'Taskboard-App';
+  if (/NotesApp\//.test(userAgent)) return 'Notes-App';
   const os = /Android/.test(userAgent)
     ? 'Android'
     : /iPhone|iPad/.test(userAgent)

@@ -11,7 +11,7 @@ import { useDismiss } from './common';
 const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 
 /** Running inside one of the Android apps (their browser adds this to the user agent). */
-export const IN_APP = /TaskboardApp\/|KalenderApp\//.test(UA);
+export const IN_APP = /TaskboardApp\/|KalenderApp\/|NotesApp\//.test(UA);
 export const IN_KALENDER_APP = /KalenderApp\//.test(UA);
 
 /** Only Android browsers get the app downloads – not the apps themselves (their browser can't install APKs). */
@@ -26,9 +26,11 @@ function SwitchLink({ href, onClick, children }: { href: string; onClick: () => 
   );
 }
 
+/** The downloads on the server (/api/app/{name}) and the file name each one is saved as. */
 const APPS = [
-  { name: 'android', label: 'Taskboard-App laden' },
-  { name: 'kalender', label: 'Kalender-App laden' },
+  { name: 'android', label: 'Taskboard-App laden', file: 'Taskboard.apk' },
+  { name: 'kalender', label: 'Kalender-App laden', file: 'Kalender.apk' },
+  { name: 'notes', label: 'Notes-App laden', file: 'Notes.apk' },
 ] as const;
 
 /**
@@ -126,7 +128,7 @@ export function AccountMenu({ current, children }: { current: AppKind; children?
                   role="menuitem"
                   className="menu-item"
                   href={`/api/app/${app.name}/download`}
-                  download={app.name === 'kalender' ? 'Kalender.apk' : 'Taskboard.apk'}
+                  download={app.file}
                   onClick={close}
                 >
                   <Smartphone size={16} aria-hidden="true" /> {app.label}
