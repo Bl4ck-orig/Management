@@ -1,7 +1,8 @@
-import type { Day } from '../lib/dates';
+import { dayOf, type Day } from '../lib/dates';
 import { keyBetween } from '../lib/positions';
 import type { CalendarRole, Item, Project, ProjectSection, Status } from '../lib/types';
 import { uuid } from '../lib/util';
+import { onBoard, undatedOnBoard } from './agenda';
 import { itemsOf, sortedProjects, useStore, type ItemPatch } from './store';
 import { enqueue } from './sync';
 
@@ -56,11 +57,24 @@ export function setProjectColor(id: string, color: string | null): void {
   enqueue({ type: 'project.update', id, patch: { color } });
 }
 
-/** Shows the project's dated tasks in the calendar: "tasks" (one-off), "recurring" or not at all (null). */
+/**
+ * Shows the project's dated tasks in the calendar: "tasks" (one-off), "recurring" or not at all (null).
+ * On its way into the calendar, what is on its board (Eingeplant, Aktiv) without a day gets today – so it shows up in
+ * the Kalender right away. Days stay when it leaves the calendar again.
+ */
 export function setProjectCalendar(id: string, calendar: CalendarRole | null): void {
-  const current = useStore.getState().view.projects[id];
+  const { view } = useStore.getState();
+  const current = view.projects[id];
   if (!current || (current.calendar ?? null) === calendar) return;
   enqueue({ type: 'project.update', id, patch: { calendar } });
+  if (current.calendar || !calendar) return;
+  const today = dayOf();
+  for (const item of undatedOnBoard(view.items, id)) enqueue({ type: 'item.update', id: item.id, patch: { dueDate: today } });
+}
+
+/** In a calendar project the board means "due": a task put there without a day of its own is due today. */
+function dueToday(projectId: string, status: Status, dueDate: Day | null | undefined): boolean {
+  return !dueDate && onBoard(status) && Boolean(useStore.getState().view.projects[projectId]?.calendar);
 }
 
 export function deleteProject(id: string): void {
@@ -78,6 +92,7 @@ export function createItem(
   if (!trimmed) return null;
   const me = useStore.getState().me;
   const id = uuid();
+  const dueDate = dueToday(projectId, status, extra.dueDate) ? dayOf() : extra.dueDate;
   enqueue({
     type: 'item.create',
     item: {
@@ -88,7 +103,7 @@ export function createItem(
       status,
       position: positionIn(projectId, status, placement),
       assigneeId: status === 'active' ? (me?.id ?? null) : null,
-      ...(extra.dueDate ? { dueDate: extra.dueDate, recurrence: extra.recurrence ?? null } : {}),
+      ...(dueDate ? { dueDate, recurrence: extra.recurrence ?? null } : {}),
     },
   });
   return id;
@@ -101,6 +116,7 @@ export function updateItem(id: string, patch: ItemPatch): void {
 /**
  * Moves an item to a list (or to another spot in its list).
  * Moving it to "Aktiv" assigns it to you if nobody has it yet – so later everyone sees who works on what.
+ * On the board of a calendar project it needs a day: without one it gets today.
  */
 export function moveItem(id: string, status: Status, placement: 'start' | 'end' | { position: string }): void {
   const { view, me } = useStore.getState();
@@ -113,7 +129,24 @@ export function moveItem(id: string, status: Status, placement: 'start' | 'end' 
     patch.position = typeof placement === 'object' ? placement.position : positionIn(item.projectId, status, placement, id);
   }
   if (status === 'active' && !item.assigneeId && me) patch.assigneeId = me.id;
+  if (dueToday(item.projectId, status, item.dueDate)) patch.dueDate = dayOf();
   if (Object.keys(patch).length > 0) enqueue({ type: 'item.update', id, patch });
+}
+
+/**
+ * Takes the day (and the repetition) off a task. In a calendar project a task without a day isn't due: if it was on
+ * the board, it goes back to the top of the backlog ("Ohne Datum").
+ */
+export function clearDueDate(id: string): void {
+  const { view } = useStore.getState();
+  const item = view.items[id];
+  if (!item) return;
+  const patch: ItemPatch = { dueDate: null, recurrence: null };
+  if (onBoard(item.status) && view.projects[item.projectId]?.calendar) {
+    patch.status = 'backlog';
+    patch.position = positionIn(item.projectId, 'backlog', 'start', id);
+  }
+  enqueue({ type: 'item.update', id, patch });
 }
 
 export function deleteItem(id: string): void {

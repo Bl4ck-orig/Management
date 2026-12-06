@@ -4,13 +4,26 @@
  *   "Ausstehend" on today in the Kalender.
  * - A recurring task stays in the backlog. Only its newest round up to today counts; an older round left open is
  *   considered skipped (it stays open on its own day in the Kalender).
+ * - What is on the board (Eingeplant, Aktiv) is due, so it always has a day: without one it gets today – when the
+ *   project goes into the Kalender, and when a task is put on its board. So it shows in the Kalender too.
  */
 import { addDays, type Day } from '../lib/dates';
 import { nextOccurrence, occurrences } from '../lib/recurrence';
-import type { Item, ItemCheck } from '../lib/types';
+import type { Item, ItemCheck, Status } from '../lib/types';
 import { checkId } from './store';
 
 export type Lane = 'backlog' | 'active' | 'done';
+
+/** "Eingeplant" or "Aktiv": on the board – in a calendar project that means due, so such a task needs a day. */
+export const onBoard = (status: Status): boolean => status === 'planned' || status === 'active';
+
+/**
+ * The tasks of a project that get today's date when it goes into the Kalender: the ones on its board without a day.
+ * Otherwise the Kalender wouldn't show them, and planned ones would drop into the backlog ("Ohne Datum").
+ */
+export function undatedOnBoard(items: Record<string, Item>, projectId: string): Item[] {
+  return Object.values(items).filter((item) => item.projectId === projectId && onBoard(item.status) && !item.dueDate);
+}
 
 /** Where a task of such a project belongs: its date decides, not the Eingeplant/Aktiv columns. */
 export function laneOf(item: Item, today: Day): Lane {
