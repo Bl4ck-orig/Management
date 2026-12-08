@@ -156,6 +156,8 @@ export interface SyncResponse {
 export interface CalendarSettings {
   /** "HH:mm": when the day reminders come. */
   reminderTime: string;
+  /** The list (project) new one-off tasks go to; null = the first list for tasks. Missing from older servers. */
+  taskListId?: string | null;
   seq: number;
 }
 

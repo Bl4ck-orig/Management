@@ -521,6 +521,81 @@ a {
   font-size: 0.8125rem;
 }
 
+/* ─── List choice: which list (project) something goes to ────────────────── */
+
+/* A list's dot: filled with its color, a ring without one. */
+.list-dot {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--pc, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--pc, var(--faint));
+}
+
+.list-choice {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+
+.list-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 11rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+  transition: border-color 120ms ease;
+}
+
+.list-choice-btn:hover,
+.list-choice-btn[aria-expanded='true'] {
+  border-color: var(--text);
+}
+
+.list-choice-btn svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.list-choice-name,
+.list-choice-item {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-choice-menu {
+  left: 0;
+  right: auto;
+  min-width: 13rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  max-height: min(22rem, 60vh);
+  overflow-y: auto;
+}
+
+/* At the bottom of a column the menu opens upwards. */
+.list-choice-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+}
+
+/* Near the right edge (e.g. inside the account menu) it grows to the left. */
+.list-choice-menu.is-end {
+  left: auto;
+  right: 0;
+}
+
+.list-choice-menu .menu-item[aria-checked='true'] {
+  font-weight: 600;
+}
+
 /* ─── Avatar ─────────────────────────────────────────────────────────────── */
 
 .avatar {
