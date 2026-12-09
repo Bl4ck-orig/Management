@@ -91,6 +91,9 @@ export function formatDay(day: Day): string {
 /** "Mo 30.11.2026" */
 export const formatDayLong = (day: Day) => `${WEEKDAYS[isoWeekday(day) - 1]} ${formatDay(day)}`;
 
+/** "heute fällig" → "heute fällig · 14:00" when there is a time of day. */
+export const withTime = (text: string, time: string | null | undefined): string => (time ? `${text} · ${time}` : text);
+
 /** "30.11." */
 export function formatDayShort(day: Day): string {
   const p = parts(day);

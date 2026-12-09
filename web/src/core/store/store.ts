@@ -4,8 +4,10 @@ import { byPosition } from '../lib/positions';
 import type { CalendarEntry, CalendarSettings, Item, ItemCheck, Me, Note, Project, Status, User } from '../lib/types';
 
 export type NewItem = Pick<Item, 'id' | 'projectId' | 'title' | 'description' | 'status' | 'position' | 'assigneeId'> &
-  Partial<Pick<Item, 'dueDate' | 'recurrence'>>;
-export type ItemPatch = Partial<Pick<Item, 'title' | 'description' | 'status' | 'position' | 'assigneeId' | 'dueDate' | 'recurrence'>>;
+  Partial<Pick<Item, 'dueDate' | 'dueTime' | 'recurrence'>>;
+export type ItemPatch = Partial<
+  Pick<Item, 'title' | 'description' | 'status' | 'position' | 'assigneeId' | 'dueDate' | 'dueTime' | 'recurrence'>
+>;
 export type NewProject = Pick<Project, 'id' | 'name' | 'position' | 'color' | 'section'>;
 export type ProjectPatch = Partial<Pick<Project, 'name' | 'position' | 'color' | 'calendar' | 'section'>>;
 export type NewEntry = Pick<

@@ -86,7 +86,7 @@ export function createItem(
   status: Status,
   title: string,
   placement: 'start' | 'end',
-  extra: Partial<Pick<Item, 'description' | 'dueDate' | 'recurrence'>> = {},
+  extra: Partial<Pick<Item, 'description' | 'dueDate' | 'dueTime' | 'recurrence'>> = {},
 ): string | null {
   const trimmed = title.replace(/\s+/g, ' ').trim();
   if (!trimmed) return null;
@@ -103,7 +103,7 @@ export function createItem(
       status,
       position: positionIn(projectId, status, placement),
       assigneeId: status === 'active' ? (me?.id ?? null) : null,
-      ...(dueDate ? { dueDate, recurrence: extra.recurrence ?? null } : {}),
+      ...(dueDate ? { dueDate, recurrence: extra.recurrence ?? null, dueTime: extra.dueTime ?? null } : {}),
     },
   });
   return id;
@@ -134,14 +134,14 @@ export function moveItem(id: string, status: Status, placement: 'start' | 'end' 
 }
 
 /**
- * Takes the day (and the repetition) off a task. In a calendar project a task without a day isn't due: if it was on
+ * Takes the day (and the repetition and time) off a task. In a calendar project a task without a day isn't due: if it was on
  * the board, it goes back to the top of the backlog ("Ohne Datum").
  */
 export function clearDueDate(id: string): void {
   const { view } = useStore.getState();
   const item = view.items[id];
   if (!item) return;
-  const patch: ItemPatch = { dueDate: null, recurrence: null };
+  const patch: ItemPatch = { dueDate: null, dueTime: null, recurrence: null };
   if (onBoard(item.status) && view.projects[item.projectId]?.calendar) {
     patch.status = 'backlog';
     patch.position = positionIn(item.projectId, 'backlog', 'start', id);

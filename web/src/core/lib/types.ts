@@ -72,6 +72,8 @@ export interface Item {
   deleted?: boolean;
   /** Calendar day: when a one-off task is due, or the first day of a recurring one. */
   dueDate?: Day | null;
+  /** Optional time of day "HH:mm" on `dueDate` (every round of a recurring task): the Kalender app reminds then. */
+  dueTime?: string | null;
   recurrence?: Recurrence | null;
 }
 
