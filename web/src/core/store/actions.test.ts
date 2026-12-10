@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Day } from '../lib/dates';
 import type { CalendarRole, Item, Project, Status } from '../lib/types';
-import { clearDueDate, createItem, moveItem, setProjectCalendar } from './actions';
+import { clearDueDate, createItem, moveItem, moveToProject, setDueDay, setProjectCalendar } from './actions';
 import { derive, emptyServer, useStore, type Mutation } from './store';
 
 // The rule for lists in the Kalender: what is on their board (Eingeplant, Aktiv) has a day, so the Kalender shows it.
@@ -151,5 +151,98 @@ describe('the board of a list in the Kalender', () => {
     expect(items.upcoming).toMatchObject({ dueDate: null, status: 'backlog' });
     // Outside the Kalender the status is no question of the day.
     expect(items.normal).toMatchObject({ dueDate: null, status: 'active' });
+  });
+
+  it('putting a task off takes it off the board until its day, the time stays', () => {
+    given(
+      [project('list', 'tasks'), project('other')],
+      [
+        { ...task('now', 'active', TODAY), dueTime: '14:00' },
+        task('overdue', 'backlog', '2026-12-01'),
+        task('normal', 'active', null, 'other'),
+      ],
+    );
+
+    setDueDay('now', '2026-12-07');
+    setDueDay('overdue', TODAY);
+    setDueDay('normal', '2026-12-07');
+
+    const items = useStore.getState().view.items;
+    expect(items.now).toMatchObject({ dueDate: '2026-12-07', dueTime: '14:00', status: 'backlog' });
+    expect(items.overdue).toMatchObject({ dueDate: TODAY, status: 'backlog' }); // due today: its day puts it on the board
+    expect(items.normal).toMatchObject({ dueDate: '2026-12-07', status: 'active' });
+  });
+
+  it('"Morgen" also sends back what was only pulled forward, and nothing is sent without a change', () => {
+    given([project('list', 'tasks')], [task('early', 'active', '2026-12-07'), task('due', 'active', TODAY), task('someday', 'backlog')]);
+
+    setDueDay('due', TODAY);
+    setDueDay('someday', null);
+    expect(queued()).toEqual([]);
+
+    setDueDay('early', '2026-12-07');
+    expect(useStore.getState().view.items.early).toMatchObject({ dueDate: '2026-12-07', status: 'backlog' });
+    setDueDay('due', null);
+    expect(useStore.getState().view.items.due).toMatchObject({ dueDate: null, status: 'backlog' });
+  });
+});
+
+describe('moving an item to another list', () => {
+  const at = (id: string) => useStore.getState().view.items[id];
+
+  it('keeps its status: on top of the backlog, at the end of a board list', () => {
+    given(
+      [project('list'), project('other')],
+      [
+        task('idea', 'backlog'),
+        task('planned', 'planned'),
+        task('done', 'done'),
+        { ...task('first', 'backlog', null, 'other'), position: 'a5' },
+        { ...task('next', 'planned', null, 'other'), position: 'a5' },
+      ],
+    );
+
+    moveToProject('idea', 'other');
+    moveToProject('planned', 'other');
+    moveToProject('done', 'other');
+
+    expect(at('idea')).toMatchObject({ projectId: 'other', status: 'backlog' });
+    expect(at('idea').position < at('first').position).toBe(true);
+    expect(at('planned')).toMatchObject({ projectId: 'other', status: 'planned', dueDate: null });
+    expect(at('planned').position > at('next').position).toBe(true);
+    expect(at('done')).toMatchObject({ projectId: 'other', status: 'done', doneAt: '2026-11-02T10:00:00Z' });
+    // One change each, so nothing is lost in between.
+    expect(queued().map((m) => m.type)).toEqual(['item.update', 'item.update', 'item.update']);
+  });
+
+  it('into the Kalender: what is on the board is due today, the backlog has no day', () => {
+    given([project('list'), project('calendar', 'tasks')], [task('idea', 'backlog'), task('active', 'active')]);
+
+    moveToProject('idea', 'calendar');
+    moveToProject('active', 'calendar');
+
+    expect(at('idea')).toMatchObject({ projectId: 'calendar', status: 'backlog', dueDate: null });
+    expect(at('active')).toMatchObject({ projectId: 'calendar', status: 'active', dueDate: TODAY });
+  });
+
+  it('out of the Kalender: what is due there is active here, the rest waits in the backlog', () => {
+    given(
+      [project('list', 'tasks'), project('other')],
+      [task('due', 'backlog', TODAY), task('upcoming', 'backlog', '2026-12-24'), task('undated', 'backlog'), task('done', 'done', TODAY)],
+    );
+
+    for (const id of ['due', 'upcoming', 'undated', 'done']) moveToProject(id, 'other');
+
+    expect(at('due')).toMatchObject({ projectId: 'other', status: 'active', assigneeId: 'me', dueDate: TODAY });
+    expect(at('upcoming')).toMatchObject({ projectId: 'other', status: 'backlog', dueDate: '2026-12-24' });
+    expect(at('undated')).toMatchObject({ projectId: 'other', status: 'backlog' });
+    expect(at('done')).toMatchObject({ projectId: 'other', status: 'done' });
+  });
+
+  it('does nothing for the same list, or one that is gone', () => {
+    given([project('list')], [task('idea', 'backlog')]);
+    moveToProject('idea', 'list');
+    moveToProject('idea', 'gone');
+    expect(queued()).toEqual([]);
   });
 });

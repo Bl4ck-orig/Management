@@ -6,7 +6,7 @@ import type { CalendarEntry, CalendarSettings, Item, ItemCheck, Me, Note, Projec
 export type NewItem = Pick<Item, 'id' | 'projectId' | 'title' | 'description' | 'status' | 'position' | 'assigneeId'> &
   Partial<Pick<Item, 'dueDate' | 'dueTime' | 'recurrence'>>;
 export type ItemPatch = Partial<
-  Pick<Item, 'title' | 'description' | 'status' | 'position' | 'assigneeId' | 'dueDate' | 'dueTime' | 'recurrence'>
+  Pick<Item, 'projectId' | 'title' | 'description' | 'status' | 'position' | 'assigneeId' | 'dueDate' | 'dueTime' | 'recurrence'>
 >;
 export type NewProject = Pick<Project, 'id' | 'name' | 'position' | 'color' | 'section'>;
 export type ProjectPatch = Partial<Pick<Project, 'name' | 'position' | 'color' | 'calendar' | 'section'>>;

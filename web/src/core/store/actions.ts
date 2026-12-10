@@ -2,7 +2,7 @@ import { dayOf, type Day } from '../lib/dates';
 import { keyBetween } from '../lib/positions';
 import type { CalendarRole, Item, Project, ProjectSection, Status } from '../lib/types';
 import { uuid } from '../lib/util';
-import { onBoard, undatedOnBoard } from './agenda';
+import { laneOf, onBoard, undatedOnBoard } from './agenda';
 import { itemsOf, sortedProjects, useStore, type ItemPatch } from './store';
 import { enqueue } from './sync';
 
@@ -130,6 +130,48 @@ export function moveItem(id: string, status: Status, placement: 'start' | 'end' 
   }
   if (status === 'active' && !item.assigneeId && me) patch.assigneeId = me.id;
   if (dueToday(item.projectId, status, item.dueDate)) patch.dueDate = dayOf();
+  if (Object.keys(patch).length > 0) enqueue({ type: 'item.update', id, patch });
+}
+
+/**
+ * Moves an item to another project (list), to the same place there: on top of the backlog, at the end of a board list.
+ * Lists in the Kalender go by date and the others by status, so what is due in one ("Aktiv") is active in the other –
+ * and what comes onto the board of a list in the Kalender without a day gets today, as always.
+ */
+export function moveToProject(id: string, projectId: string): void {
+  const { view, me } = useStore.getState();
+  const item = view.items[id];
+  const target = view.projects[projectId];
+  if (!item || !target || item.projectId === projectId) return;
+
+  const byDate = Boolean(view.projects[item.projectId]?.calendar);
+  const status: Status = byDate && !target.calendar ? laneOf(item, dayOf()) : item.status;
+  const patch: ItemPatch = { projectId };
+  if (status !== item.status) patch.status = status;
+  if (status !== 'done') patch.position = positionIn(projectId, status, status === 'backlog' ? 'start' : 'end');
+  if (status === 'active' && !item.assigneeId && me) patch.assigneeId = me.id;
+  if (dueToday(projectId, status, item.dueDate)) patch.dueDate = dayOf();
+  enqueue({ type: 'item.update', id, patch });
+}
+
+/**
+ * Puts a one-off task on another day (null: on none, see `clearDueDate`). In a calendar project a task that stands on
+ * the board and gets a later day goes back to the backlog: its day brings it up again.
+ */
+export function setDueDay(id: string, day: Day | null): void {
+  const { view } = useStore.getState();
+  const item = view.items[id];
+  if (!item) return;
+  if (!day) {
+    if (item.dueDate || onBoard(item.status)) clearDueDate(id);
+    return;
+  }
+  const patch: ItemPatch = {};
+  if (item.dueDate !== day) patch.dueDate = day;
+  if (onBoard(item.status) && day > dayOf() && view.projects[item.projectId]?.calendar) {
+    patch.status = 'backlog';
+    patch.position = positionIn(item.projectId, 'backlog', 'start', id);
+  }
   if (Object.keys(patch).length > 0) enqueue({ type: 'item.update', id, patch });
 }
 
