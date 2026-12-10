@@ -1,11 +1,11 @@
-import { KeyRound, Plus, RefreshCw, ShieldCheck, Users, X } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { DatabaseBackup, KeyRound, Plus, RefreshCw, ShieldCheck, Users, X } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AccountMenu } from './core/components/AccountMenu';
 import { Brand, Notices, useDocumentTitle } from './core/components/common';
 import { ApiError } from './core/lib/api';
 import { appUrl } from './core/lib/hosts';
 import type { Role } from './core/lib/types';
-import type { AdminUser, LoginAttempt } from './types';
+import type { AdminUser, BackupReport, LoginAttempt } from './types';
 import { cx, formatDateTime } from './core/lib/util';
 import { useStore } from './core/store/store';
 import {
@@ -13,6 +13,7 @@ import {
   deleteUser,
   describeDevice,
   generatePassword,
+  getBackup,
   listAttempts,
   listUsers,
   RESULT_LABELS,
@@ -20,23 +21,32 @@ import {
   setStartPassword,
   updateUser,
 } from './api';
+import { backupName, backupState, formatSize, STATE_LABELS, type BackupState } from './backup';
 import './management.css';
 
-type Section = 'benutzer' | 'anmeldeversuche';
+type Section = 'benutzer' | 'anmeldeversuche' | 'sicherung';
 
-const SECTIONS: { id: Section; label: string; icon: typeof Users }[] = [
-  { id: 'benutzer', label: 'Benutzer', icon: Users },
-  { id: 'anmeldeversuche', label: 'Anmeldeversuche', icon: ShieldCheck },
+const AREAS: { title: string; sections: { id: Section; label: string; icon: typeof Users }[] }[] = [
+  {
+    title: 'Konten',
+    sections: [
+      { id: 'benutzer', label: 'Benutzer', icon: Users },
+      { id: 'anmeldeversuche', label: 'Anmeldeversuche', icon: ShieldCheck },
+    ],
+  },
+  { title: 'Server', sections: [{ id: 'sicherung', label: 'Sicherung', icon: DatabaseBackup }] },
 ];
 
-const sectionFromHash = (): Section => (window.location.hash === '#anmeldeversuche' ? 'anmeldeversuche' : 'benutzer');
+const SECTIONS = AREAS.flatMap((area) => area.sections);
+
+const sectionFromHash = (): Section => SECTIONS.find((s) => window.location.hash === `#${s.id}`)?.id ?? 'benutzer';
 
 const errorText = (error: unknown) => (error instanceof ApiError ? error.message : 'Keine Verbindung zum Server.');
 const say = (notice: string) => useStore.setState({ notice });
 
 /**
- * Management (management.code-black.net, browser only, admins only): the place to run the company's accounts.
- * The first area is "Konten"; more areas (teams, rights, …) will join the navigation on the left.
+ * Management (management.code-black.net, browser only, admins only): the company's accounts ("Konten") and how the
+ * server is doing ("Server"). More areas (teams, rights, …) will join the navigation on the left.
  */
 export function ManagementApp() {
   const me = useStore((s) => s.me);
@@ -68,20 +78,28 @@ export function ManagementApp() {
       ) : (
         <div className="mgmt-body">
           <nav className="mgmt-nav" aria-label="Bereiche">
-            <span className="mgmt-nav-title">Konten</span>
-            {SECTIONS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={cx('mgmt-nav-item', section === id && 'is-active')}
-                aria-current={section === id ? 'page' : undefined}
-                onClick={() => go(id)}
-              >
-                <Icon size={16} aria-hidden="true" /> {label}
-              </button>
+            {AREAS.map(({ title, sections }) => (
+              <Fragment key={title}>
+                <span className="mgmt-nav-title">{title}</span>
+                {sections.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={cx('mgmt-nav-item', section === id && 'is-active')}
+                    aria-current={section === id ? 'page' : undefined}
+                    onClick={() => go(id)}
+                  >
+                    <Icon size={16} aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </Fragment>
             ))}
           </nav>
-          <main className="mgmt-main">{section === 'benutzer' ? <UsersSection /> : <AttemptsSection />}</main>
+          <main className="mgmt-main">
+            {section === 'benutzer' && <UsersSection />}
+            {section === 'anmeldeversuche' && <AttemptsSection />}
+            {section === 'sicherung' && <BackupSection />}
+          </main>
         </div>
       )}
       <Notices />
@@ -620,6 +638,78 @@ function AttemptsSection() {
               </span>
             </div>
           ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------- Sicherung ----------
+
+const STATE_BADGES: Record<BackupState, string> = { ok: 'is-ok', old: 'is-pending', error: 'is-alarm', gone: 'is-off' };
+
+function BackupSection() {
+  const [report, setReport] = useState<BackupReport | null>();
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setReport(await getBackup());
+      setError(null);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  return (
+    <section className="mgmt-section" aria-label="Sicherung">
+      <header className="mgmt-head">
+        <h1>Sicherung</h1>
+        <button type="button" className="icon-btn" aria-label="Aktualisieren" title="Aktualisieren" onClick={() => void reload()}>
+          <RefreshCw size={16} aria-hidden="true" />
+        </button>
+      </header>
+      <p className="mgmt-muted mgmt-note">
+        Jede Nacht um 03:30 Uhr legt der Server von jeder Datenbank eine Kopie auf der Storage Box ab, im Ordner „server-backup“. Ältere
+        Kopien bleiben dort liegen. Klappt es nicht, kommt morgens eine Benachrichtigung über die Kalender-App.
+      </p>
+
+      {error && <p className="mgmt-error">{error}</p>}
+      {report?.problem && <p className="mgmt-error">{report.problem}</p>}
+      {report === undefined && !error && <p className="mgmt-muted">Lädt …</p>}
+      {report === null && <p className="mgmt-muted">Auf diesem Server ist noch kein Backup eingerichtet.</p>}
+      {report && report.items.length > 0 && (
+        <div className="mgmt-table mgmt-backup" role="table" aria-label="Sicherung">
+          <div className="mgmt-row mgmt-row-head" role="row">
+            <span role="columnheader">Datenbank</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader">Letzte Kopie</span>
+            <span role="columnheader">Größe</span>
+          </div>
+          {report.items.map((item) => {
+            const state = backupState(item, report);
+            return (
+              <div key={item.name} className="mgmt-row" role="row">
+                <span role="cell" className="mgmt-backup-name">
+                  {backupName(item.name)}
+                  {item.error && <span className="mgmt-cell-muted">{item.error}</span>}
+                </span>
+                <span role="cell">
+                  <span className={cx('badge', STATE_BADGES[state])}>{STATE_LABELS[state]}</span>
+                </span>
+                <span role="cell" className="mgmt-cell-muted">
+                  {item.lastOkAt ? formatDateTime(item.lastOkAt) : 'noch keine'}
+                </span>
+                <span role="cell" className="mgmt-cell-muted">
+                  {item.size === null ? '–' : formatSize(item.size)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

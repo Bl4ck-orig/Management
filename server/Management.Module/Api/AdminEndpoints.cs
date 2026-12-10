@@ -11,6 +11,7 @@ namespace Management.Module.Api;
 
 /// <summary>
 /// Management → Konten: create, change, lock and delete accounts, set start passwords, see sign-in attempts.
+/// Management → Server: how the nightly backup went.
 /// Admins only. Guard rails: there is always at least one active admin, and nobody can lock or delete themselves.
 /// Changing someone's role, e-mail, status or password signs them out everywhere (new security stamp).
 /// </summary>
@@ -19,6 +20,9 @@ public static class AdminEndpoints
     public sealed record CreateUserRequest(string? Name, string? Email, string? Role, string? Password);
 
     public sealed record SetPasswordRequest(string? Password);
+
+    /// <param name="Report">Null where no backup was ever set up.</param>
+    public sealed record BackupResponse(BackupReport? Report);
 
     private const string DeletedName = "Ehemaliger Benutzer";
 
@@ -31,6 +35,7 @@ public static class AdminEndpoints
         admin.MapPost("/users/{id:guid}/password", SetPasswordAsync);
         admin.MapDelete("/users/{id:guid}", DeleteUserAsync);
         admin.MapGet("/login-attempts", LoginAttemptsAsync);
+        admin.MapGet("/backup", (BackupMonitor backups) => new BackupResponse(backups.Read(DateTime.UtcNow)));
     }
 
     private static async ValueTask<object?> OnlyAdmins(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>

@@ -38,6 +38,10 @@
   color: var(--muted);
 }
 
+.mgmt-nav-item + .mgmt-nav-title {
+  margin-top: 1.5rem;
+}
+
 .mgmt-nav-item {
   display: flex;
   align-items: center;
@@ -182,6 +186,22 @@ button.mgmt-row:hover {
 
 .mgmt-attempts .mgmt-row {
   grid-template-columns: 9.5rem 12rem minmax(10rem, 1.5fr) minmax(10rem, 1.4fr) minmax(7rem, 1fr);
+}
+
+.mgmt-backup .mgmt-row {
+  grid-template-columns: minmax(12rem, 1fr) 11rem 10rem 5rem;
+}
+
+/* What went wrong stands below the database. */
+.mgmt-backup-name {
+  display: grid;
+  gap: 0.15rem;
+  font-weight: 600;
+}
+
+.mgmt-backup-name .mgmt-cell-muted {
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 /* Where an attempt came from: the place, and the IP address below it. */
@@ -416,7 +436,8 @@ button.mgmt-row:hover {
   }
 
   .mgmt-users .mgmt-row,
-  .mgmt-attempts .mgmt-row {
+  .mgmt-attempts .mgmt-row,
+  .mgmt-backup .mgmt-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.3rem 0.75rem;
   }
@@ -425,5 +446,16 @@ button.mgmt-row:hover {
   .mgmt-attempts .mgmt-row > :nth-child(3) {
     grid-column: 1 / -1;
     order: 3;
+  }
+
+  .mgmt-backup .mgmt-row > :nth-child(even) {
+    justify-self: end;
+  }
+}
+
+/* On a phone the areas only fit next to each other without their icons. */
+@media (max-width: 479.98px) {
+  .mgmt-nav-item svg {
+    display: none;
   }
 }

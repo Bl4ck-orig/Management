@@ -1,7 +1,7 @@
 # CODE;BLACK Management
 
 Verwaltung für die CODE;BLACK-Apps – unter **https://management.code-black.net**, nur im Browser und nur für Admins.
-Der erste Bereich sind die **Konten**; weitere Bereiche kommen nach und nach dazu.
+Bereiche bisher: **Konten** (Benutzer, Anmeldeversuche) und **Server** (Sicherung); weitere kommen nach und nach dazu.
 
 Management ist eines von vier Modulen, die zusammen in einem Server-Prozess laufen. Die anderen:
 [Taskboard](https://github.com/Bl4ck-orig/Taskboard) (Aufgaben – und die gemeinsame Plattform),
@@ -50,6 +50,18 @@ im Mobilfunk und bei Kabelanschlüssen oft nur der Knotenpunkt des Anbieters. Bu
 Adressen aus dem eigenen Netz stehen als „Lokales Netz“ da – steht das bei Anmeldungen von außen, kommt die echte
 Adresse nicht beim Server an (siehe „IPv6 im Docker-Netz“ im Taskboard-README).
 
+## Sicherung
+
+Zeigt, ob das nächtliche Backup auf die Storage Box geklappt hat: je Datenbank der Status, die letzte Kopie und ihre
+Größe, darüber ein Satz, wenn etwas nicht stimmt. *Veraltet* heißt: Eine Kopie gibt es, aber die letzte Nacht hat
+keine neue gebracht. Läuft es gar nicht mehr (kein Bericht seit 28 Stunden), steht auch das da. In beiden Fällen
+kommt morgens eine Nachricht über die Kalender-App.
+
+Gesichert wird außerhalb der Apps direkt auf dem Server (Taskboard-Repo, `deploy/backup`, siehe „Backups“ im
+Taskboard-README). Das Skript legt nach jedem Lauf seinen Bericht ins Daten-Volume (`/data/backup-status.json`), den
+liest `BackupMonitor` aus `Platform.Core`. Die Namen der Datenbanken stehen in `web/src/backup.ts`; eine neue App
+erscheint bis dahin unter ihrem Dateinamen.
+
 ## Kommandozeile
 
 Für den ersten Admin oder im Notfall (Server läuft aus dem Taskboard-Repo):
@@ -69,6 +81,7 @@ Auf dem Server: `wsl ssh -t hetzner-server "cd /opt/taskboard && docker compose 
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Anmeldung (für alle Apps) |
 | `POST /api/me/password` | eigenes Passwort ändern |
 | `/api/admin/users…`, `GET /api/admin/login-attempts` | Konten und Anmeldeversuche (nur Admins) |
+| `GET /api/admin/backup` | Bericht des letzten Backups (nur Admins), `report: null` ohne eingerichtetes Backup |
 
 Im Sync (`GET /api/sync`) liefert das Modul `users` (alle Personen, für „Zuständig“ im Taskboard).
 

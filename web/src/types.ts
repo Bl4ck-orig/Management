@@ -28,3 +28,24 @@ export interface LoginAttempt {
   /** Where the IP address is, e.g. "Hannover, Niedersachsen, Deutschland" ("" when unknown). */
   location: string;
 }
+
+/** One thing the nightly backup copies: a database, or the server's settings. */
+export interface BackupItem {
+  name: string;
+  /** The state of the newest copy on the Storage Box; null = there is none yet. */
+  lastOkAt: string | null;
+  /** In bytes. */
+  size: number | null;
+  error: string | null;
+  /** The database no longer exists on the server. */
+  gone: boolean;
+}
+
+export interface BackupReport {
+  finishedAt: string;
+  /** There should have been another run since then. */
+  overdue: boolean;
+  /** What is wrong, as a sentence – null while everything works. */
+  problem: string | null;
+  items: BackupItem[];
+}

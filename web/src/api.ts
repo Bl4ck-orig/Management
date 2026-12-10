@@ -1,6 +1,6 @@
 import { api } from './core/lib/api';
 import type { Role } from './core/lib/types';
-import type { AdminUser, LoginAttempt, LoginResult } from './types';
+import type { AdminUser, BackupReport, LoginAttempt, LoginResult } from './types';
 
 /** Management talks to the server directly (no offline queue): admin changes should take effect – or fail – right away. */
 
@@ -24,6 +24,9 @@ export function listAttempts(options: { userId?: string; failed?: boolean; limit
   query.set('limit', String(options.limit ?? 200));
   return api<LoginAttempt[]>('GET', `/api/admin/login-attempts?${query}`);
 }
+
+/** How the last nightly backup went; null where none was ever set up. */
+export const getBackup = async () => (await api<{ report: BackupReport | null }>('GET', '/api/admin/backup')).report;
 
 // Letters and digits that can't be mixed up when read out or typed from a phone screen (no 0/O, 1/l/I).
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
